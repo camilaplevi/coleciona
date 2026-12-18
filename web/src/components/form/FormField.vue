@@ -1,6 +1,5 @@
 <script setup lang="ts">
-// Campo com rótulo e erro, nas medidas da spec do Figma: rótulo acima em
-// ui/label, campo de 44px, raio 6, borda hairline.
+// Campo com rótulo e erro, nas medidas do design (44px de altura, raio 6).
 
 import { useId } from 'vue'
 
@@ -42,9 +41,7 @@ const hintId = `${id}-dica`
       :class="error ? 'border-accent' : 'border-hairline'"
     />
 
-    <!-- O erro fica dentro de um aria-live permanente para o leitor de tela
-         anunciar a mudança; um nó que nasce junto com a mensagem não é
-         percebido. -->
+    <!-- aria-live permanente: o leitor de tela anuncia a mudança; um nó que nasce com a mensagem não é lido. -->
     <p :id="errorId" aria-live="polite" class="min-h-0 text-[13px] text-accent">
       {{ error ?? '' }}
     </p>

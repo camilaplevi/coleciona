@@ -1,13 +1,9 @@
 <script lang="ts">
-// web/src/components/feedback/StateMessage.vue
 export type StateTone = 'error' | 'offline' | 'empty' | 'not-found'
 </script>
 
 <script setup lang="ts">
-//
-// Mensagem que ocupa o lugar do conteúdo quando a página não tem o que
-// mostrar: falha ao carregar, sem conexão, busca vazia, catálogo vazio.
-// Para falha de uma ação isolada (adicionar um disco), use AppToast.
+// Ocupa o lugar do conteúdo quando a página não tem o que mostrar. Falha de ação isolada usa AppToast.
 
 import { computed } from 'vue'
 
@@ -25,8 +21,7 @@ const props = withDefaults(
 
 defineEmits<{ action: [] }>()
 
-// Falha é anunciada na hora pelo leitor de tela; estado vazio, não —
-// "nenhum resultado" não é urgente e interromper a leitura seria ruído.
+// Falha é anunciada na hora; estado vazio não, para não interromper a leitura à toa.
 const role = computed(() => (props.tone === 'error' || props.tone === 'offline' ? 'alert' : 'status'))
 
 const iconTone = computed(() =>
@@ -54,24 +49,20 @@ const iconTone = computed(() =>
         stroke-linejoin="round"
         :class="compact ? 'size-5' : 'size-6'"
       >
-        <!-- disco: estado vazio -->
         <template v-if="tone === 'empty'">
           <circle cx="12" cy="12" r="9" />
           <circle cx="12" cy="12" r="2.5" />
         </template>
-        <!-- lupa: nada encontrado -->
         <template v-else-if="tone === 'not-found'">
           <circle cx="11" cy="11" r="6.5" />
           <path d="M16 16l4.5 4.5" />
         </template>
-        <!-- sinal cortado: sem conexão -->
         <template v-else-if="tone === 'offline'">
           <path d="M5 12.5a10 10 0 0 1 14 0" />
           <path d="M8.5 16a5 5 0 0 1 7 0" />
           <circle cx="12" cy="19.5" r="0.75" fill="currentColor" />
           <path d="M3 3l18 18" />
         </template>
-        <!-- alerta: falha -->
         <template v-else>
           <circle cx="12" cy="12" r="9" />
           <path d="M12 7.5v5" />

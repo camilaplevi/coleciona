@@ -1,5 +1,3 @@
-// web/src/services/catalog.ts
-
 import type { AlbumSummary, StyleRef } from '@/types/catalog'
 import { request, toQuery } from './http'
 

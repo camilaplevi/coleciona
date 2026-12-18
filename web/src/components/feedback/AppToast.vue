@@ -1,5 +1,4 @@
 <script lang="ts">
-// web/src/components/feedback/AppToast.vue
 export interface Toast {
   message: string
   tone: 'info' | 'error'
@@ -9,19 +8,14 @@ export interface Toast {
 </script>
 
 <script setup lang="ts">
-//
-// Aviso discreto no rodapé para o resultado de uma ação: "precisa de conta",
-// "não foi possível adicionar". A página continua válida, então a mensagem
-// não toma o lugar do conteúdo.
+// Aviso no rodapé para o resultado de uma ação. A página segue válida, então não ocupa o conteúdo.
 
 import { onBeforeUnmount, onMounted, watch } from 'vue'
 
 const props = defineProps<{ toast: Toast | null }>()
 const emit = defineEmits<{ close: [] }>()
 
-// Aviso sem ação some sozinho. Aviso COM ação fica até a pessoa decidir:
-// fazer um botão desaparecer enquanto alguém ainda está lendo viola o
-// critério de tempo ajustável da WCAG (2.2.1).
+// Com ação, o aviso fica até a pessoa decidir (WCAG 2.2.1). Sem ação, some sozinho.
 let timer: ReturnType<typeof setTimeout> | undefined
 watch(
   () => props.toast,
@@ -50,8 +44,7 @@ function runAction() {
 </script>
 
 <template>
-  <!-- A região aria-live fica sempre montada. Se ela nascesse junto com a
-       mensagem, o leitor de tela não perceberia a mudança e não anunciaria. -->
+  <!-- Região aria-live sempre montada: se nascesse junto com a mensagem, não seria anunciada. -->
   <div
     aria-live="polite"
     class="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4"

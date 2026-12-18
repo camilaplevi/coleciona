@@ -1,10 +1,4 @@
-/**
- * Camada de acesso a dados da tela de coleção.
- *
- * Agora fala com a API própria, que é quem conversa com o Neon. O front não
- * conhece Postgres, não guarda credencial de banco e não sabe o formato das
- * tabelas, só os tipos de domínio.
- */
+/** Coleção via API. O front não conhece o banco: trabalha só com os tipos de domínio. */
 
 import type {
   ArtistGroup,
@@ -14,12 +8,8 @@ import type {
 import { request, toQuery } from './http'
 
 /**
- * Coleção de um usuário. A API aplica os filtros em SQL e devolve os itens já
- * no formato de domínio. A conversão de snake_case para camelCase acontece no
- * backend, perto do banco, e não espalhada pelos componentes.
- *
- * Visibilidade continua sendo decidida no Postgres, pelas políticas de RLS:
- * a API só informa quem é o usuário da transação.
+ * A API aplica os filtros em SQL e devolve o formato de domínio (camelCase).
+ * Quem pode ver a coleção (dono ou perfil público) é decidido pela API, não pelo front.
  */
 export function fetchCollection(
   username: string,
@@ -52,13 +42,9 @@ export function removeFromCollection(itemId: string): Promise<void> {
 }
 
 /**
- * Agrupa por artista em ordem alfabética, com os discos de cada um ordenados
- * por ano. Coletâneas sem crédito único ficam de fora dos grupos, elas têm a
- * faixa própria de séries no topo da tela.
- *
- * Continua no cliente de propósito: são dezenas ou centenas de itens, e trocar
- * "agrupar por" fica instantâneo, sem nova ida ao servidor. Se a coleção passar
- * de uns 2 mil discos, isso vira paginação e o agrupamento sobe para uma view.
+ * Agrupa por artista, com os discos de cada um por ano. Coletâneas sem crédito único ficam fora.
+ * Fica no cliente de propósito: trocar "agrupar por" não precisa de ida ao servidor. Acima de
+ * uns 2 mil discos, vale paginar e agrupar no backend.
  */
 export function groupByArtist(items: CollectionItem[]): ArtistGroup[] {
   const groups = new Map<string, ArtistGroup>()

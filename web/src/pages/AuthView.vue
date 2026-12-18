@@ -1,7 +1,5 @@
 <script setup lang="ts">
-// Entrar e criar conta num cartão centrado — direção A da spec do Figma.
-// As duas ações moram na mesma tela porque alternam com um clique; separá-las
-// em rotas distintas obrigaria a voltar e navegar de novo.
+// Entrar e criar conta no mesmo cartão: as duas ações alternam com um clique, sem trocar de rota.
 
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -15,8 +13,7 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
-// A rota pode abrir já na aba de cadastro: /entrar?modo=criar. É para onde o
-// aviso "Crie sua conta" da home manda a pessoa.
+// Abre na aba de cadastro com /entrar?modo=criar, que é o destino do aviso da home.
 const mode = ref<Mode>(route.query.modo === 'criar' ? 'criar' : 'entrar')
 
 const email = ref('')
@@ -34,8 +31,7 @@ const submitLabel = computed(() => {
   return isRegistering.value ? 'Criar conta' : 'Entrar'
 })
 
-// Trocar de aba limpa os erros, mas preserva e-mail e senha: quem errou a
-// senha ao entrar e resolveu criar conta não quer digitar tudo de novo.
+// Trocar de aba limpa erros e preserva e-mail e senha: quem errou ao entrar não redigita tudo.
 watch(mode, () => {
   fieldErrors.value = {}
   formError.value = null
@@ -100,8 +96,7 @@ async function submit() {
     await router.push(next)
   } catch (cause) {
     if (cause instanceof ApiError && cause.status === 409) {
-      // Conflito é sempre e-mail já cadastrado: mostra no campo certo e
-      // oferece o caminho de saída em vez de só recusar.
+      // Conflito de e-mail: mostra no campo certo e oferece entrar, em vez de só recusar.
       fieldErrors.value = { email: cause.message }
       formError.value = 'Se esta conta é sua, entre com sua senha.'
     } else {
@@ -154,9 +149,7 @@ async function submit() {
           }}
         </p>
 
-        <!-- novalidate: a validação é nossa, com mensagens em português e no
-             lugar certo. A do navegador aparece em balão e não é lida por
-             leitor de tela de forma confiável. -->
+        <!-- novalidate: validação própria, com mensagens em português no campo certo. -->
         <form novalidate class="flex flex-col gap-2" @submit.prevent="submit">
           <FormField
             v-if="isRegistering"

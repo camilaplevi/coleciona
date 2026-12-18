@@ -29,14 +29,12 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     response = await fetch(`${API_URL}${path}`, {
       ...init,
-      // O token vai em cookie httpOnly, definido pela API no login.
-      // Guardar token em localStorage deixa a sessão exposta a qualquer XSS.
+      // Token em cookie httpOnly, definido pela API: nada de localStorage, que expõe a sessão ao XSS.
       credentials: 'include',
       headers: { 'Content-Type': 'application/json', ...init?.headers },
     })
   } catch (error) {
-    // AbortError sobe intacto: quem cancelou a requisição precisa distinguir
-    // cancelamento de falha de rede, senão a tela pisca um erro à toa.
+    // AbortError sobe intacto: cancelar não pode virar erro de rede.
     if (error instanceof DOMException && error.name === 'AbortError') throw error
     throw new ApiError(0, 'Não foi possível falar com o servidor. Verifique sua conexão.')
   }
@@ -44,9 +42,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!response.ok) {
     const body = await response.json().catch(() => ({}) as { message?: unknown })
 
-    // Só 4xx traz mensagem nossa, escrita em português para quem usa.
-    // 5xx traz texto técnico ("Internal server error") que não ajuda ninguém.
-    // O typeof cobre o ValidationPipe do Nest, que manda message como array.
+    // Só 4xx traz mensagem nossa. 5xx vira texto genérico; o typeof cobre arrays do ValidationPipe.
     const raw = Array.isArray(body.message) ? body.message[0] : body.message
     const message =
       response.status < 500 && typeof raw === 'string'

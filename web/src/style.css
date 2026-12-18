@@ -54,8 +54,7 @@
     font-family: var(--font-sans);
   }
  
-  /* O anel de foco é global e não some nunca. No Figma ele é uma variante do
-     componente; aqui é pseudo-classe — nenhum componente precisa saber dele. */
+  /* Anel de foco global: nenhum componente precisa conhecê-lo. */
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 4px;

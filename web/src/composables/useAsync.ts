@@ -1,5 +1,3 @@
-// web/src/composables/useAsync.ts
-
 import { ref, shallowRef } from 'vue'
 
 export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>) {
