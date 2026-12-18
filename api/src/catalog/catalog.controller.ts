@@ -1,5 +1,3 @@
-// api/src/catalog/catalog.controller.ts
-
 import { Controller, Get, Query, Req } from '@nestjs/common'
 import type { Request } from 'express'
 import { AlbumQuery, CatalogService } from './catalog.service.js'
@@ -14,24 +12,18 @@ const MAX_PER_PAGE = 60
 export class CatalogController {
   constructor(private readonly catalog: CatalogService) {}
 
-  /** GET /api/inicio */
   @Get('inicio')
   home(@Req() req: RequestWithUser) {
     return this.catalog.home(req.user?.id ?? null)
   }
 
-  /** GET /api/albuns?busca=&estilos=&decadas=&gravadora=&ordenar=&pagina= */
   @Get('albuns')
   list(@Query() query: Record<string, string | undefined>, @Req() req: RequestWithUser) {
     return this.catalog.list(parseQuery(query), req.user?.id ?? null)
   }
 }
 
-/**
- * Converte a query string no formato que o front monta.
- * Valor inválido é descartado em silêncio: um parâmetro digitado errado na
- * URL não deve derrubar a tela inteira.
- */
+/** Parâmetro inválido é descartado em silêncio: um filtro errado na URL não quebra a tela. */
 function parseQuery(query: Record<string, string | undefined>): AlbumQuery {
   const list = (value?: string) =>
     value ? value.split(',').map((v) => v.trim()).filter(Boolean) : []

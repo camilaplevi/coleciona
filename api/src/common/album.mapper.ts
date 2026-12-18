@@ -1,7 +1,4 @@
-// api/src/common/album.mapper.ts
-//
-// Mapeamento de álbum, compartilhado entre o módulo de catálogo e o de
-// coleção. Saiu de collection.mapper.ts quando o segundo consumidor apareceu.
+// Fonte única do include de álbum, usada por catálogo e coleção.
 
 import type { Prisma } from '../generated/prisma/client.js'
 
@@ -30,8 +27,7 @@ export function toAlbumSummary(album: AlbumRow) {
     label: album.label,
     coverUrl: album.coverUrl,
     isCompilation: album.isCompilation,
-    // Coletânea de vários artistas não tem crédito único: o card mostra
-    // "Vários artistas" e o disco ainda aparece na lista de cada um deles.
+    // Coletânea não tem crédito único: o card mostra "Vários artistas".
     primaryArtist:
       album.isCompilation || !credited
         ? null

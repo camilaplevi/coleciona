@@ -1,5 +1,3 @@
-// api/src/catalog/catalog.service.ts
-
 import { Injectable } from '@nestjs/common'
 import type { Prisma } from '../generated/prisma/client.js'
 import { PrismaService } from '../prisma/prisma.service.js'
@@ -15,7 +13,6 @@ export interface AlbumQuery {
   perPage: number
 }
 
-/** Quantos discos cada seção da home mostra. */
 const SECTION_SIZE = 5
 
 const FOR_YOU_SIZE = 10
@@ -24,13 +21,7 @@ const FOR_YOU_SIZE = 10
 export class CatalogService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /**
-   * Conteúdo da página inicial: um destaque e uma faixa por estilo.
-   *
-   * `viewerId` é null para visitante não autenticado — a leitura do catálogo
-   * é livre, então a página funciona sem login. O que muda com sessão é só
-   * `ownedAlbumIds`, que diz quais cards já entram marcados.
-   */
+  // Visitante (viewerId nulo) vê o catálogo padrão; a sessão muda a ordem das seções, forYou e ownedAlbumIds.
   async home(viewerId: string | null) {
     const db = this.prisma.forUser(viewerId)
 
@@ -38,9 +29,7 @@ export class CatalogService {
 
     const styles = await db.style.findMany({ orderBy: { name: 'asc' } })
 
-    // Estilos escolhidos no onboarding sobem para o topo; os demais seguem
-    // em ordem alfabética. Ninguém some da home — personalizar é reordenar,
-    // não esconder, senão a pessoa nunca descobre nada fora da própria bolha.
+    // Estilos do onboarding sobem; os demais seguem em ordem alfabética. Ninguém some.
     styles.sort((a, b) => {
       const preferredA = preferences.styleIds.has(a.id) ? 0 : 1
       const preferredB = preferences.styleIds.has(b.id) ? 0 : 1
@@ -61,9 +50,7 @@ export class CatalogService {
       })),
     )
 
-    // O destaque é o disco mais recente do catálogo. Quando houver curadoria
-    // de verdade, isto vira uma flag na tabela — por ora, "o último que
-    // entrou" é uma regra honesta e não exige campo novo.
+    // Destaque = disco mais recente. Curadoria de verdade virá como flag na tabela.
     const [featuredRow] = await db.album.findMany({
       include: albumInclude,
       orderBy: { createdAt: 'desc' },
@@ -114,7 +101,6 @@ export class CatalogService {
     }
   }
 
-  /** Listagem com busca e filtros. Alimenta a tela de resultados. */
   async list(query: AlbumQuery, viewerId: string | null) {
     const db = this.prisma.forUser(viewerId)
     const where = this.buildWhere(query)
@@ -144,13 +130,7 @@ export class CatalogService {
     }
   }
 
-  /**
-   * Quais destes álbuns já estão na coleção de quem está olhando.
-   *
-   * Vem numa lista separada em vez de virar um campo do álbum porque
-   * "estar na coleção" é uma relação entre disco e pessoa, não um atributo do
-   * disco — e o mesmo AlbumSummary serve para visitante, dono e perfil alheio.
-   */
+  // Fica fora do AlbumSummary: "estar na coleção" é relação entre disco e pessoa, não atributo do disco.
   private async ownedAmong(viewerId: string | null, albumIds: string[]): Promise<string[]> {
     if (!viewerId || albumIds.length === 0) return []
 
@@ -168,7 +148,6 @@ export class CatalogService {
 
     if (query.search) {
       const contains = query.search
-      // Um campo de busca só, atravessando álbum, gravadora e artista.
       conditions.push({
         OR: [
           { title: { contains, mode: 'insensitive' } },

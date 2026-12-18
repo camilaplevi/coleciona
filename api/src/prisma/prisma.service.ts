@@ -3,15 +3,8 @@ import { PrismaClient } from '../generated/prisma/client.js'
 import { PrismaPg } from '@prisma/adapter-pg'
 
 /**
- * Cliente do Prisma com escopo de usuário.
- *
- * Toda operação feita através de `forUser(id)` roda dentro de uma transação
- * que começa fixando `app.current_user_id`. É isso que faz as políticas de RLS
- * valerem: sem esse valor, o Postgres trata a requisição como anônima e só
- * devolve o que é público.
- *
- * O ganho prático é não depender de lembrar de filtrar por `ownerId` em toda
- * query. Se um dia você esquecer, o banco devolve vazio em vez de vazar.
+ * Cliente com escopo de usuário. Cada operação de `forUser(id)` roda numa transação que
+ * fixa `app.current_user_id`, base das políticas de RLS. Sem esse valor, a requisição é anônima.
  */
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
@@ -29,18 +22,14 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     await this.$disconnect()
   }
 
-  /**
-   * @param userId id de quem está fazendo a requisição, ou null para visitante
-   *               não autenticado (perfil público).
-   */
+  // userId nulo significa visitante não autenticado.
   forUser(userId: string | null) {
     return this.$extends({
       query: {
         $allModels: {
           $allOperations: async ({ args, query }) => {
-            // O array garante que as duas instruções usem a MESMA conexão.
-            // O terceiro argumento `TRUE` do set_config limita o valor à
-            // transação — sem ele, a conexão voltaria ao pool contaminada.
+            // Mesma conexão para as duas instruções. O TRUE do set_config limita o valor
+            // à transação; sem isso a conexão voltaria ao pool contaminada.
             const [, result] = await this.$transaction([
               this.$executeRaw`SELECT set_config('app.current_user_id', ${userId ?? ''}, TRUE)`,
               query(args),
@@ -53,5 +42,4 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   }
 }
 
-/** Tipo do cliente já com escopo, para injetar em serviços. */
 export type ScopedPrisma = ReturnType<PrismaService['forUser']>

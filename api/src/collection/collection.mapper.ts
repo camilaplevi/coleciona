@@ -1,8 +1,4 @@
-// api/src/collection/collection.mapper.ts
-//
-// Converte a linha do Prisma para os mesmos tipos que o front declara em
-// web/src/types/catalog.ts. A conversão mora aqui, perto do banco, e não
-// espalhada pelos componentes Vue.
+// Converte a linha do Prisma para o formato de CollectionItem em web/src/types/catalog.ts.
 
 import { Prisma } from '../generated/prisma/client.js'
 import { albumInclude, toAlbumSummary } from '../common/album.mapper.js'

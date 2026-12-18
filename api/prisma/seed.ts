@@ -1,9 +1,5 @@
-// api/prisma/seed.ts
-//
-// Popula o banco com uma coleção de demonstração.
-//
-// ATENÇÃO: apaga TUDO antes de inserir. É um seed de desenvolvimento, nunca
-// rode isso contra dados que você queira manter.
+// Seed de desenvolvimento: apaga o conteúdo das tabelas antes de inserir.
+// Não rodar contra dados que se queira manter.
 
 import 'dotenv/config'
 import { randomUUID } from 'node:crypto'
@@ -14,14 +10,11 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
 })
 
-// Ids negativos para os artistas do seed: o Discogs só usa positivos, então
-// um import real depois não colide com nada daqui.
+// Ids negativos: o Discogs usa só positivos, então um import real não colide com o seed.
 const DISCOGS_SEED = { nina: -1, blakey: -2, milton: -3, mutantes: -4 }
 
 async function main() {
-  // TRUNCATE não passa pelo RLS; DELETE passaria e não apagaria nada, porque
-  // as tabelas de catálogo não têm política de DELETE. CASCADE cuida das
-  // tabelas dependentes.
+  // TRUNCATE em vez de DELETE: não passa pelo RLS e reseta as sequências. CASCADE cuida das dependentes.
   await prisma.$executeRawUnsafe(
     'TRUNCATE TABLE users, artists, albums, styles, series RESTART IDENTITY CASCADE',
   )
@@ -30,17 +23,15 @@ async function main() {
 
   await prisma.$transaction(
     async (tx) => {
-      // Sem isto, todo INSERT abaixo é recusado pelas políticas de RLS.
+      // set_config: as políticas de RLS leem este valor, mesmo que o role de dono as ignore.
       await tx.$executeRaw`SELECT set_config('app.current_user_id', ${userId}, TRUE)`
 
-      // A tabela users está fora do RLS, então esta linha entraria de qualquer
-      // forma — mas precisa vir antes do profile por causa da chave estrangeira.
+      // users fica fora do RLS, mas precisa vir antes de profile por causa da chave estrangeira.
       await tx.user.create({
         data: {
           id: userId,
           email: 'camila@exemplo.dev',
-          // Placeholder: não serve para login. O módulo de autenticação vai
-          // gerar hash de verdade com bcrypt.
+          // Placeholder: não serve para login. O hash real vem do módulo de autenticação.
           passwordHash: 'seed-sem-senha',
         },
       })
@@ -91,8 +82,7 @@ async function main() {
         },
       })
 
-      // sortName sem o artigo: é o que faz "Os Mutantes" ordenar em M, e é o
-      // caso que prova que o campo separado não era firula.
+      // sortName sem o artigo: é o que faz "Os Mutantes" ordenar em M.
       const mutantes = await tx.artist.create({
         data: {
           discogsId: DISCOGS_SEED.mutantes,
@@ -104,7 +94,6 @@ async function main() {
 
       const series = await tx.series.create({ data: { name: 'Jazz Masters' } })
 
-      // Discos com um artista creditado
       const simples = [
         {
           title: 'Pastel Blues',
@@ -202,9 +191,7 @@ async function main() {
         criados.push(album.id)
       }
 
-      // A coletânea: sem crédito único, dois participantes, e ligada à série.
-      // É este registro que exercita o caminho "Vários artistas" no card e o
-      // aparecimento do disco na página de cada artista.
+      // Coletânea sem crédito único: exercita o card "Vários artistas" e a série.
       const coletanea = await tx.album.create({
         data: {
           title: 'Jazz Masters, Vol. 3',
@@ -250,8 +237,7 @@ async function main() {
         })
       }
     },
-    // Padrão do Prisma é 5s. O pooler do Neon soma latência de rede a cada
-    // query da transação, e a sequência de creates abaixo passa disso.
+    // Prisma usa 5s por padrão; o pooler do Neon soma latência a cada query.
     { timeout: 20_000 },
   )
 

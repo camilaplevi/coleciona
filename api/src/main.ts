@@ -1,7 +1,5 @@
-// Precisa ser o primeiro import: preenche process.env antes de qualquer
-// provider (PrismaService, DiscogsService) ser instanciado pelo Nest. Sem
-// isso, DATABASE_URL e DISCOGS_TOKEN chegam undefined em runtime — só a CLI
-// do Prisma carrega o .env sozinha, via prisma.config.ts.
+// Primeiro import: preenche process.env antes dos providers, que leem DATABASE_URL e
+// DISCOGS_TOKEN. A CLI do Prisma carrega o .env sozinha (prisma.config.ts); o app, não.
 import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
@@ -20,15 +18,13 @@ async function bootstrap() {
   // Precisa vir antes do AuthMiddleware: é o que preenche req.cookies.
   app.use(cookieParser());
 
-  // Aplicado aqui, e não via configure(consumer), porque a sintaxe de
-  // curinga para middleware mudou no Express 5. app.get() resolve a
-  // injeção de dependência igual e funciona em qualquer versão.
+  // Aplicado aqui, e não via configure(consumer), por causa da sintaxe de curinga do Express 5.
   const auth = app.get(AuthMiddleware);
   app.use(auth.use.bind(auth));
 
   app.useGlobalPipes(
     new ValidationPipe({
-      whitelist: true,        // descarta campos não declarados no DTO
+      whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
     }),

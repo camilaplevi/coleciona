@@ -4,10 +4,7 @@ import { AuthController } from './auth.controller.js'
 import { AuthService } from './auth.service.js'
 import { AuthMiddleware } from './auth.middleware.js'
 
-/**
- * Global porque o AuthMiddleware é aplicado no AppModule, a todas as rotas —
- * ele precisa estar disponível fora deste módulo.
- */
+/** Global porque o AuthMiddleware, aplicado em main.ts, usa o JwtService daqui. */
 @Global()
 @Module({
   imports: [
@@ -15,9 +12,7 @@ import { AuthMiddleware } from './auth.middleware.js'
       useFactory: () => {
         const secret = process.env.JWT_SECRET
 
-        // Falha na subida, não na primeira requisição. Um segredo ausente
-        // faria o Nest gerar tokens que ninguém consegue verificar, e o
-        // sintoma seria "login funciona mas desloga sozinho".
+        // Sem segredo, o login funciona e a sessão some sozinha: falha na subida.
         if (!secret || secret.length < 32) {
           throw new Error(
             'JWT_SECRET precisa estar no .env com pelo menos 32 caracteres. ' +

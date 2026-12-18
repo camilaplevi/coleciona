@@ -1,5 +1,3 @@
-// api/src/onboarding/onboarding.service.ts
-
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { PrismaService } from '../prisma/prisma.service.js'
 
@@ -11,13 +9,7 @@ const SUGGESTED_ARTISTS = 24
 export class OnboardingService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /**
-   * Opções mostradas nas perguntas.
-   *
-   * Os artistas sugeridos são os que têm mais discos no catálogo — critério
-   * honesto enquanto não há dados de uso. Quando a base crescer, isto vira
-   * "mais adicionados às coleções".
-   */
+  // Artistas sugeridos são os de mais discos no catálogo: critério simples, sem dados de uso.
   async options(userId: string) {
     const db = this.prisma.forUser(userId)
 
@@ -55,13 +47,7 @@ export class OnboardingService {
     }
   }
 
-  /**
-   * Grava as preferências e marca o onboarding como concluído.
-   *
-   * Substitui em vez de acrescentar: a tela manda a seleção inteira, então
-   * apagar e inserir de novo é mais simples e mais correto do que calcular a
-   * diferença — e tudo acontece numa transação, então nunca fica meio gravado.
-   */
+  // Substitui em vez de acrescentar, numa transação: a tela envia a seleção inteira.
   async complete(userId: string, styleIds: string[], artistIds: string[]) {
     const uniqueStyles = [...new Set(styleIds)]
     const uniqueArtists = [...new Set(artistIds)]
@@ -79,8 +65,7 @@ export class OnboardingService {
       if (uniqueStyles.length) {
         await tx.profileStyle.createMany({
           data: uniqueStyles.map((styleId) => ({ profileId: userId, styleId })),
-          // Protege contra id inexistente enviado pelo cliente: a linha é
-          // ignorada em vez de derrubar a transação inteira.
+          // id inexistente vindo do cliente é ignorado, sem derrubar a transação.
           skipDuplicates: true,
         })
       }
@@ -101,11 +86,7 @@ export class OnboardingService {
     return this.current(userId)
   }
 
-  /**
-   * Pular é uma saída legítima: marca como concluído sem preferências, e a
-   * home cai no comportamento padrão. Forçar a escolha só produz cliques
-   * aleatórios, que envenenam a personalização em vez de alimentá-la.
-   */
+  // Pular marca como concluído sem preferências. Forçar a escolha só polui a personalização.
   async skip(userId: string) {
     await this.prisma
       .forUser(userId)

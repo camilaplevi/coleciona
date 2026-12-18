@@ -1,5 +1,3 @@
-// api/src/collection/collection.module.ts
-
 import { Module } from '@nestjs/common'
 import { CollectionController } from './collection.controller.js'
 import { CollectionService } from './collection.service.js'

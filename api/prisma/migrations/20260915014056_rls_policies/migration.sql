@@ -1,20 +1,9 @@
--- Políticas de segurança em nível de linha (RLS).
---
--- O Prisma não gera nem versiona RLS. Este arquivo é escrito à mão e precisa
--- viver dentro de prisma/migrations para sobreviver a um `migrate reset` —
--- se ficar solto em qualquer outra pasta, ele some no primeiro reset e as
--- tabelas voltam a ficar abertas sem ninguém perceber.
+-- Políticas de RLS. Escritas à mão porque o Prisma não as versiona.
+-- Ficam em prisma/migrations para sobreviver a `migrate reset`.
 
--- ---------------------------------------------------------------------------
--- Quem é o usuário da transação
--- ---------------------------------------------------------------------------
--- O backend chama set_config('app.current_user_id', <id>, TRUE) no início de
--- cada transação. O TRUE limita o valor ao escopo da transação, que é o que
--- torna isso seguro com o pool de conexões do Neon: a conexão devolvida ao
--- pool não carrega o usuário da requisição anterior.
---
--- O `true` no current_setting evita erro quando a variável ainda não existe
--- (requisição sem login, como o perfil público).
+-- Usuário da requisição: o backend faz set_config('app.current_user_id', id, TRUE) por transação.
+-- TRUE limita o valor à transação; sem isso, a conexão devolvida ao pool carregaria o usuário anterior.
+-- O `true` em current_setting evita erro quando a variável não existe.
 
 CREATE OR REPLACE FUNCTION public.current_user_id() RETURNS uuid
 LANGUAGE sql STABLE
@@ -22,13 +11,9 @@ AS $$
   SELECT nullif(current_setting('app.current_user_id', true), '')::uuid
 $$;
 
--- ---------------------------------------------------------------------------
--- Perfis
--- ---------------------------------------------------------------------------
 
 ALTER TABLE "profiles" ENABLE ROW LEVEL SECURITY;
--- FORCE é obrigatório no Neon: você conecta como dono das tabelas, e o dono
--- ignora RLS por padrão. Sem esta linha as políticas existem e não valem nada.
+-- FORCE faz o dono da tabela obedecer RLS. Atenção: um role com BYPASSRLS ignora RLS mesmo com FORCE.
 ALTER TABLE "profiles" FORCE ROW LEVEL SECURITY;
 
 CREATE POLICY "perfil visivel" ON "profiles"
@@ -44,15 +29,11 @@ CREATE POLICY "edita o proprio perfil" ON "profiles"
 CREATE POLICY "apaga o proprio perfil" ON "profiles"
   FOR DELETE USING (id = public.current_user_id());
 
--- ---------------------------------------------------------------------------
--- Coleção
--- ---------------------------------------------------------------------------
 
 ALTER TABLE "collection_items" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "collection_items" FORCE ROW LEVEL SECURITY;
 
--- A sua coleção sempre; a dos outros só se o perfil estiver público.
--- É esta política que faz a mesma rota servir o dono e o visitante.
+-- Coleção: a sua sempre; a dos outros só se o perfil for público. A mesma rota serve dono e visitante.
 CREATE POLICY "colecao visivel" ON "collection_items"
   FOR SELECT USING (
     owner_id = public.current_user_id()
@@ -66,12 +47,7 @@ CREATE POLICY "gerencia a propria colecao" ON "collection_items"
   FOR ALL USING (owner_id = public.current_user_id())
   WITH CHECK (owner_id = public.current_user_id());
 
--- ---------------------------------------------------------------------------
--- Catálogo compartilhado
--- ---------------------------------------------------------------------------
--- Artistas, álbuns, estilos e séries são de todo mundo: leitura livre,
--- escrita só para quem está autenticado. Não existe papel "authenticated"
--- aqui como havia no Supabase, então a condição é ter usuário na transação.
+-- Catálogo: leitura livre; escrita exige usuário na transação (não há papel "authenticated" como no Supabase).
 
 DO $$
 DECLARE t text;
@@ -91,12 +67,4 @@ BEGIN
   END LOOP;
 END $$;
 
--- ---------------------------------------------------------------------------
--- Sobre a tabela "users"
--- ---------------------------------------------------------------------------
--- Ela fica de fora do RLS de propósito. O cadastro precisa inserir uma linha
--- antes de existir usuário na sessão, e um INSERT com RLS ligado e sem
--- política falharia. Como "users" nunca é exposta pela API — só o módulo de
--- autenticação a toca, e a senha vive ali em hash — a proteção é a camada de
--- aplicação. Se um dia isso incomodar, a alternativa é uma função
--- SECURITY DEFINER dedicada ao cadastro.
+-- users fica fora do RLS: o cadastro insere antes de existir sessão. Só o módulo de autenticação a toca.
