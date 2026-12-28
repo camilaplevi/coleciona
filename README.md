@@ -55,7 +55,7 @@ CDs, DVDs e games · upload manual de capa · estatísticas avançadas · import
 | Tecnologia | Por quê |
 |---|---|
 | NestJS | Estrutura modular e injeção de dependência |
-| PostgreSQL | Dados relacionais com integridade referencial |
+| SQLite | Banco relacional em arquivo único, sem servidor para gerenciar |
 | API do Discogs | Base de metadados musicais |
 
 ## Decisões técnicas
@@ -74,7 +74,7 @@ Esta seção existe porque as escolhas importam mais que a lista de ferramentas.
 
 ## Rodando localmente
 
-**Pré-requisitos:** Node.js 22+, PostgreSQL 16+, conta no Discogs.
+**Pré-requisitos:** Node.js 22+, conta no Discogs.
 
 ```bash
 git clone https://github.com/SEU-USUARIO/coleciona.git
@@ -91,18 +91,18 @@ cp .env.example .env
 Preencha as variáveis:
 
 ```
-DATABASE_URL=postgresql://usuario:senha@localhost:5432/coleciona
+DATABASE_URL=file:./dev.db
 JWT_SECRET=troque-por-uma-string-aleatoria-longa
 DISCOGS_TOKEN=seu-token-pessoal
 DISCOGS_USER_AGENT=Coleciona/0.1 +https://github.com/SEU-USUARIO/coleciona
 ```
 
-O token pessoal do Discogs é gerado em [discogs.com/settings/developers](https://www.discogs.com/settings/developers).
+O token pessoal do Discogs é gerado em [discogs.com/settings/developers](https://www.discogs.com/settings/developers). Sem ele, a aplicação sobe normalmente usando dados fictícios do Discogs.
 
 Rode as migrations e suba o servidor:
 
 ```bash
-npm run migration:run
+npx prisma migrate dev
 npm run dev
 ```
 
