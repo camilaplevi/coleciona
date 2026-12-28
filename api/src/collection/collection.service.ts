@@ -19,7 +19,7 @@ export interface CollectionFilters {
 export class CollectionService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // viewerId entra na checagem de visibilidade e no contexto de RLS das consultas.
+  // viewerId entra na checagem de visibilidade do perfil a seguir.
   async findByUsername(
     username: string,
     filters: CollectionFilters,
@@ -33,7 +33,7 @@ export class CollectionService {
     })
 
     // Privado e inexistente devolvem o mesmo 404: outra resposta revelaria quais usernames existem.
-    // A checagem é explícita: a conexão da API tem BYPASSRLS e o banco não esconde perfis privados.
+    // SQLite não esconde perfis privados sozinho: a checagem é sempre explícita, aqui no service.
     if (!profile || (!profile.isPublic && viewerId !== profile.id)) {
       throw new NotFoundException('Perfil não encontrado.')
     }
@@ -94,13 +94,15 @@ export class CollectionService {
 
     if (filters.search) {
       const contains = filters.search
+      // SQLite não tem mode: 'insensitive'. O LIKE por trás do contains já
+      // ignora maiúsculas em ASCII sozinho; em letra acentuada, não.
       conditions.push({
         OR: [
-          { title: { contains, mode: 'insensitive' } },
-          { label: { contains, mode: 'insensitive' } },
+          { title: { contains } },
+          { label: { contains } },
           {
             artists: {
-              some: { artist: { name: { contains, mode: 'insensitive' } } },
+              some: { artist: { name: { contains } } },
             },
           },
         ],

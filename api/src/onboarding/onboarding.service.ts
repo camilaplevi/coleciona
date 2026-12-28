@@ -57,23 +57,18 @@ export class OnboardingService {
     }
 
     await this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT set_config('app.current_user_id', ${userId}, TRUE)`
-
       await tx.profileStyle.deleteMany({ where: { profileId: userId } })
       await tx.profileArtist.deleteMany({ where: { profileId: userId } })
 
       if (uniqueStyles.length) {
         await tx.profileStyle.createMany({
           data: uniqueStyles.map((styleId) => ({ profileId: userId, styleId })),
-          // id inexistente vindo do cliente é ignorado, sem derrubar a transação.
-          skipDuplicates: true,
         })
       }
 
       if (uniqueArtists.length) {
         await tx.profileArtist.createMany({
           data: uniqueArtists.map((artistId) => ({ profileId: userId, artistId })),
-          skipDuplicates: true,
         })
       }
 

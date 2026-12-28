@@ -1,5 +1,4 @@
-// Nomes snake_case: as políticas de RLS em prisma/migrations citam tabelas e colunas em SQL.
-// Renomear um @@map quebra aquelas migrações.
+// Nomes das colunas em snake_case, pela convenção usual de banco relacional.
 
 generator client {
   provider = "prisma-client"
@@ -7,7 +6,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
 }
 
 /// Define o artigo usado ao exibir o nome ("o Caetano", "a Elza", "os Titãs").
@@ -37,9 +36,9 @@ enum AlbumArtistRole {
   @@map("album_artist_role")
 }
 
-/// Credenciais. Fora do RLS de propósito: o cadastro cria a linha sem sessão. Nunca exposta pela API.
+/// Credenciais. Nunca exposta pela API: só o módulo de autenticação a toca.
 model User {
-  id           String   @id @default(uuid(7)) @db.Uuid
+  id           String   @id @default(uuid(7))
   email        String   @unique
   passwordHash String   @map("password_hash")
   createdAt    DateTime @default(now()) @map("created_at")
@@ -55,15 +54,15 @@ model User {
   @@map("users")
 }
 
-/// Parte pública da conta. Mesmo id de User: as políticas comparam id = current_user_id() sem join.
+/// Parte pública da conta. Mesmo id de User, para não precisar de join para saber quem é o dono.
 model Profile {
-  id             String    @id @db.Uuid
+  id             String    @id
   username       String    @unique
   displayName    String    @map("display_name")
   bio            String?
   avatarUrl      String?   @map("avatar_url")
   isPublic       Boolean   @default(true) @map("is_public")
-  favoriteItemId String?   @map("favorite_item_id") @db.Uuid
+  favoriteItemId String?   @map("favorite_item_id")
   /// Nulo até concluir o onboarding; o front usa isso para decidir entre perguntas e home.
   onboardedAt    DateTime? @map("onboarded_at")
   createdAt      DateTime  @default(now()) @map("created_at")
@@ -79,8 +78,8 @@ model Profile {
 
 /// Estilos escolhidos no onboarding. Alimentam a ordem das seções da home.
 model ProfileStyle {
-  profileId String @map("profile_id") @db.Uuid
-  styleId   String @map("style_id") @db.Uuid
+  profileId String @map("profile_id")
+  styleId   String @map("style_id")
 
   profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
   style   Style   @relation(fields: [styleId], references: [id], onDelete: Cascade)
@@ -92,8 +91,8 @@ model ProfileStyle {
 
 /// Artistas escolhidos no onboarding. Alimentam a seção "Para você".
 model ProfileArtist {
-  profileId String @map("profile_id") @db.Uuid
-  artistId  String @map("artist_id") @db.Uuid
+  profileId String @map("profile_id")
+  artistId  String @map("artist_id")
 
   profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
   artist  Artist  @relation(fields: [artistId], references: [id], onDelete: Cascade)
@@ -104,7 +103,7 @@ model ProfileArtist {
 }
 
 model Artist {
-  id          String      @id @default(uuid(7)) @db.Uuid
+  id          String      @id @default(uuid(7))
   /// Id no Discogs. É a chave do upsert do import, para não duplicar a cada busca.
   discogsId   Int         @unique @map("discogs_id")
   name        String
@@ -123,7 +122,7 @@ model Artist {
 }
 
 model Album {
-  id               String   @id @default(uuid(7)) @db.Uuid
+  id               String   @id @default(uuid(7))
   title            String
   /// Título normalizado para ordenação alfabética (buildOrderBy usa este).
   sortTitle        String   @map("sort_title")
@@ -150,8 +149,8 @@ model Album {
 
 /// Faixa de um disco, na ordem do Discogs (posições como "A1" ou "B2").
 model Track {
-  id        String  @id @default(uuid(7)) @db.Uuid
-  albumId   String  @map("album_id") @db.Uuid
+  id        String  @id @default(uuid(7))
+  albumId   String  @map("album_id")
   position  String
   title     String
   duration  String?
@@ -165,8 +164,8 @@ model Track {
 
 /// Crédito de artista no disco. `position` preserva a ordem da capa, que não é derivável.
 model AlbumArtist {
-  albumId  String          @map("album_id") @db.Uuid
-  artistId String          @map("artist_id") @db.Uuid
+  albumId  String          @map("album_id")
+  artistId String          @map("artist_id")
   role     AlbumArtistRole @default(principal)
   position Int             @default(0)
 
@@ -179,7 +178,7 @@ model AlbumArtist {
 }
 
 model Style {
-  id   String @id @default(uuid(7)) @db.Uuid
+  id   String @id @default(uuid(7))
   /// Usado nos filtros da URL (?estilos=samba,mpb).
   slug String @unique
   name String
@@ -191,8 +190,8 @@ model Style {
 }
 
 model AlbumStyle {
-  albumId String @map("album_id") @db.Uuid
-  styleId String @map("style_id") @db.Uuid
+  albumId String @map("album_id")
+  styleId String @map("style_id")
 
   album Album @relation(fields: [albumId], references: [id], onDelete: Cascade)
   style Style @relation(fields: [styleId], references: [id], onDelete: Cascade)
@@ -204,7 +203,7 @@ model AlbumStyle {
 
 /// Coleções editoriais (Abril Coleções, Folha Clássicos, caixas de box set).
 model Series {
-  id   String @id @default(uuid(7)) @db.Uuid
+  id   String @id @default(uuid(7))
   name String
 
   albums SeriesAlbum[]
@@ -213,8 +212,8 @@ model Series {
 }
 
 model SeriesAlbum {
-  seriesId String  @map("series_id") @db.Uuid
-  albumId  String  @map("album_id") @db.Uuid
+  seriesId String  @map("series_id")
+  albumId  String  @map("album_id")
   /// Texto livre: há série que numera "Vol. 3" e há série que nomeia.
   volume   String?
   position Int     @default(0)
@@ -229,13 +228,13 @@ model SeriesAlbum {
 
 /// Um disco na estante de alguém. A regra de visibilidade está em CollectionService.
 model CollectionItem {
-  id         String     @id @default(uuid(7)) @db.Uuid
-  ownerId    String     @map("owner_id") @db.Uuid
-  albumId    String     @map("album_id") @db.Uuid
+  id         String     @id @default(uuid(7))
+  ownerId    String     @map("owner_id")
+  albumId    String     @map("album_id")
   condition  Condition?
   notes      String?
   /// Só a data importa; a hora da compra não diz nada.
-  acquiredAt DateTime?  @map("acquired_at") @db.Date
+  acquiredAt DateTime?  @map("acquired_at")
   createdAt  DateTime   @default(now()) @map("created_at")
   updatedAt  DateTime   @updatedAt @map("updated_at")
 

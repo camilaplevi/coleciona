@@ -91,9 +91,9 @@ export class DiscogsService {
   }
 
   /** Grava o disco no catálogo e devolve o resumo local, pronto para a coleção. */
-  async importRelease(discogsReleaseId: number, userId: string) {
+  async importRelease(discogsReleaseId: number) {
     const albumId = await this.call(
-      () => this.releases.import(this.client, discogsReleaseId, userId),
+      () => this.releases.import(this.client, discogsReleaseId),
       'Disco não encontrado no Discogs.',
     )
 

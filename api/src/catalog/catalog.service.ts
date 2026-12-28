@@ -148,11 +148,13 @@ export class CatalogService {
 
     if (query.search) {
       const contains = query.search
+      // SQLite não tem mode: 'insensitive'. O LIKE por trás do contains já
+      // ignora maiúsculas em ASCII sozinho; em letra acentuada, não.
       conditions.push({
         OR: [
-          { title: { contains, mode: 'insensitive' } },
-          { label: { contains, mode: 'insensitive' } },
-          { artists: { some: { artist: { name: { contains, mode: 'insensitive' } } } } },
+          { title: { contains } },
+          { label: { contains } },
+          { artists: { some: { artist: { name: { contains } } } } },
         ],
       })
     }

@@ -99,8 +99,8 @@ export class AuthService {
     throw new ConflictException('Não foi possível gerar um endereço para o seu perfil. Tente outro nome.')
   }
 
-  // users fica fora do RLS, então o insert passa sem sessão. profiles exige
-  // app.current_user_id: o set_config vem entre os dois, na mesma transação.
+  // user e profile na mesma transação: se o profile falhar (username em
+  // conflito, por exemplo), o user da tentativa também é desfeito.
   private createAccount(
     email: string,
     passwordHash: string,
@@ -118,8 +118,6 @@ export class AuthService {
         },
         select: { id: true },
       })
-
-      await tx.$executeRaw`SELECT set_config('app.current_user_id', ${user.id}, TRUE)`
 
       return tx.profile.create({
         data: { id: user.id, username, displayName },

@@ -122,7 +122,7 @@ export class ProfileService {
       where: { username: username.toLowerCase() },
       select: PROFILE_SELECT,
     })
-    // Checagem explícita: a conexão da API tem BYPASSRLS, então o RLS não esconde perfis privados.
+    // SQLite não esconde perfis privados sozinho: a checagem é sempre explícita, aqui no service.
     const isOwner = profile !== null && viewerId === profile.id
     if (!profile || (!profile.isPublic && !isOwner)) {
       throw new NotFoundException('Perfil não encontrado.')

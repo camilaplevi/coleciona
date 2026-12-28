@@ -4,6 +4,8 @@ build/
 .env
 .env.local
 .env.*.local
+*.db
+*.db-journal
 *.log
 *.tsbuildinfo
 .vscode/*

@@ -46,10 +46,13 @@ export class DiscogsController {
     return this.discogs.searchReleases(query, page)
   }
 
+  // Grava no catálogo compartilhado: exige login, como POST /colecao. O catálogo
+  // não tem dono, então o id de quem pediu não vai além dessa checagem.
   /** POST /api/discogs/discos/:releaseId/importar — grava o disco no catálogo e devolve o resumo. */
   @Post('discos/:releaseId/importar')
   importRelease(@Param('releaseId', ParseIntPipe) releaseId: number, @Req() req: RequestWithUser) {
-    return this.discogs.importRelease(releaseId, requireUser(req))
+    requireUser(req)
+    return this.discogs.importRelease(releaseId)
   }
 }
 

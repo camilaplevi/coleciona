@@ -10,14 +10,14 @@
 // interrompida e retomada. O ritmo respeita o limite do Discogs (60 req/min).
 
 import 'dotenv/config'
-import { PrismaPg } from '@prisma/adapter-pg'
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
 import { PrismaClient } from '../src/generated/prisma/client.js'
 import { DiscogsClient } from '../src/discogs/discogs.client.js'
 import { toReleaseSearchResults, type RawReleaseSearchResponse } from '../src/discogs/discogs.mapper.js'
 import { ReleaseImporter } from '../src/discogs/release-importer.js'
 
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  adapter: new PrismaBetterSqlite3({ url: process.env.DATABASE_URL ?? 'file:./dev.db' }),
 })
 
 async function main() {
@@ -72,7 +72,7 @@ async function main() {
           totals.skipped += 1
           continue
         }
-        await importer.import(client, item.discogsId, user.id)
+        await importer.import(client, item.discogsId)
         totals.imported += 1
       } catch (error) {
         totals.failed += 1
