@@ -1,1 +1,5 @@
-{}
+{
+  "name": "coleciona",
+  "private": true,
+  "license": "MIT"
+}
