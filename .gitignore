@@ -6,6 +6,7 @@ build/
 .env.*.local
 *.db
 *.db-journal
+*.zip
 *.log
 *.tsbuildinfo
 .vscode/*
