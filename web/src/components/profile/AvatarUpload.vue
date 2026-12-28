@@ -85,7 +85,7 @@ async function remove() {
 function squareJpeg(file: File): Promise<string> {
   const url = URL.createObjectURL(file)
 
-  return new Promise((resolve, reject) => {
+  return new Promise<string>((resolve, reject) => {
     const img = new Image()
 
     img.onload = () => {
