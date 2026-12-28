@@ -1,5 +1,10 @@
 import axios, { AxiosError, type AxiosInstance } from 'axios'
 
+/** O que o resto do módulo precisa do cliente: só isso é trocável pelo mock. */
+export interface DiscogsHttpClient {
+  get<T>(path: string, params?: Record<string, string | number>): Promise<T>
+}
+
 export class DiscogsApiError extends Error {
   constructor(
     readonly status: number,
@@ -15,7 +20,7 @@ export class DiscogsApiError extends Error {
  * é de 60 requisições por minuto: as chamadas passam em fila, espaçadas, e um
  * 429 espera o Retry-After antes de tentar de novo uma vez.
  */
-export class DiscogsClient {
+export class DiscogsClient implements DiscogsHttpClient {
   private readonly http: AxiosInstance
   private queue: Promise<unknown> = Promise.resolve()
   private lastCallAt = 0

@@ -1,6 +1,6 @@
 import type { PrismaClient } from '../generated/prisma/client.js'
 import type { AlbumArtistRole } from '../generated/prisma/enums.js'
-import { DiscogsClient } from './discogs.client.js'
+import type { DiscogsHttpClient } from './discogs.client.js'
 import { parseRelease, toArtistData, type RawRelease, type ReleaseDetail } from './discogs.mapper.js'
 
 /**
@@ -23,7 +23,7 @@ export class ReleaseImporter {
    * Devolve o id local do disco. Se ele já existe, não há chamada à API:
    * importar o mesmo release de novo é barato.
    */
-  async import(client: DiscogsClient, discogsReleaseId: number, userId: string): Promise<string> {
+  async import(client: DiscogsHttpClient, discogsReleaseId: number, userId: string): Promise<string> {
     const existing = await this.localAlbumId(discogsReleaseId)
     if (existing) return existing
 

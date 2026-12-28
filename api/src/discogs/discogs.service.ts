@@ -1,12 +1,14 @@
 import {
   BadGatewayException,
   Injectable,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common'
 import { albumInclude, toAlbumSummary } from '../common/album.mapper.js'
 import { PrismaService } from '../prisma/prisma.service.js'
-import { DiscogsApiError, DiscogsClient } from './discogs.client.js'
+import { DiscogsApiError, DiscogsClient, type DiscogsHttpClient } from './discogs.client.js'
+import { MockDiscogsClient } from './discogs.mock-client.js'
 import {
   parseArtistDetail,
   toArtist,
@@ -27,22 +29,25 @@ import { ReleaseImporter } from './release-importer.js'
  */
 @Injectable()
 export class DiscogsService {
-  private readonly client: DiscogsClient
+  private readonly logger = new Logger(DiscogsService.name)
+  private readonly client: DiscogsHttpClient
   private readonly releases: ReleaseImporter
 
   constructor(private readonly prisma: PrismaService) {
     const token = process.env.DISCOGS_TOKEN
     const userAgent = process.env.DISCOGS_USER_AGENT
 
-    // Falhar na subida: token ausente viraria "artista não encontrado" e esconderia o problema.
+    // Sem token, roda em modo simulado em vez de derrubar a aplicação: um
+    // ambiente sem internet, ou sem permissão para chamar uma API externa,
+    // ainda precisa subir e ter o que mostrar na busca.
     if (!token || !userAgent) {
-      throw new Error(
-        'DISCOGS_TOKEN e DISCOGS_USER_AGENT precisam estar definidos no .env. ' +
-          'O token pessoal é gerado em discogs.com/settings/developers.',
+      this.logger.warn(
+        'DISCOGS_TOKEN ausente: usando dados simulados no lugar da API do Discogs. ' +
+          'Para dados reais, defina DISCOGS_TOKEN e DISCOGS_USER_AGENT no .env.',
       )
     }
 
-    this.client = new DiscogsClient(token, userAgent)
+    this.client = token && userAgent ? new DiscogsClient(token, userAgent) : new MockDiscogsClient()
     this.releases = new ReleaseImporter(prisma)
   }
 
